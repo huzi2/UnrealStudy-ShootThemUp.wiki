@@ -283,4 +283,87 @@ void USTUHealthComponent::ReportDamageEvent(const float Damage, AController* Ins
 
 - 체력이 낮은 상태에서는 주변의 체력 아이템으로, 탄약이 없는 상태에서 주변의 탄약 아이템으로 이동하도록 구현
 
+<details>
+<summary>EnvQueryTest_PickupCouldBeTaken.h</summary>
+
+```c++
+// UEnvQueryTest를 상속해서 커스텀 EQS 테스트를 만든다.
+// 이 테스트는 아이템이 가져갈 수 있는 상태인 지를 확인
+class SHOOTTHEMUP_API UEnvQueryTest_PickupCouldBeTaken : public UEnvQueryTest
+{
+	GENERATED_BODY()
+	
+private:
+	UEnvQueryTest_PickupCouldBeTaken(const FObjectInitializer& ObjectInitialializer);
+
+private:
+	virtual void RunTest(FEnvQueryInstance& QueryInstance) const final;
+};
+```
+
+</details>
+
+<details>
+<summary>EnvQueryTest_PickupCouldBeTaken.cpp</summary>
+
+```c++
+UEnvQueryTest_PickupCouldBeTaken::UEnvQueryTest_PickupCouldBeTaken(const FObjectInitializer& ObjectInitialializer)
+	: Super(ObjectInitialializer)
+{
+	Cost = EEnvTestCost::Low;
+
+	// AActor에만 작동하도록 함
+	ValidItemType = UEnvQueryItemType_ActorBase::StaticClass();
+
+	// 부동소수점 무시
+	SetWorkOnFloatValues(false);
+}
+
+void UEnvQueryTest_PickupCouldBeTaken::RunTest(FEnvQueryInstance& QueryInstance) const
+{
+	UObject* DataOwner = QueryInstance.Owner.Get();
+
+	// Bool에 바인드해서 테스트 결과가 true, false로만 나오도록 한다.
+	BoolValue.BindData(DataOwner, QueryInstance.QueryID);
+
+	const bool bWantsBeTaken = BoolValue.GetValue();
+
+	for (FEnvQueryInstance::ItemIterator It(this, QueryInstance); It; ++It)
+	{
+		AActor* ItemActor = GetItemActor(QueryInstance, It.GetIndex());
+		ASTUBasePickup* PickupActor = Cast<ASTUBasePickup>(ItemActor);
+		// 아이템에게만 작동하도록 함
+		if (PickupActor)
+		{
+			// 해당 아이템이 가져갈 수 있는 상태인지 확인
+			const bool bCouldBeTaken = PickupActor->CouldBeTaken();
+			It.SetScore(TestPurpose, FilterType, bCouldBeTaken, bWantsBeTaken);
+		}
+	}
+}
+```
+
+</details>
+
+<details>
+<summary>Image</summary>
+
+<img width="509" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/e44ae35d-2efb-49e8-8d98-f8b9b8b81eac">
+
+- 체력 아이템을 찾을 때 EQS 테스트
+
+- 쿼리 테스트 1 : 시야에 보이는 아이템
+
+- 쿼리 테스트 2 : 거리. 최소 거리 우선
+
+- 쿼리 테스트 3 : 네비게이션 메시로 도달할 수 있는 위치
+
+- 쿼리 테스트 4(커스텀) : 타겟 아이템 액터가 주울 수 있는 상태인지 확인
+
+<img width="1081" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/f43b81a0-a4c4-4597-95f3-c1a9c52e4ba7">
+
+- 쿼리 테스트를 통해서 필드에 아이템들에 점수가 매겨진다. 왼쪽 아이템은 시야에 없어서 점수가 없고, 나머지 아이템들은 거리에 따라 점수가 매겨지고 있다.
+
+</details>
+
 ---
