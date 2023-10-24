@@ -300,6 +300,76 @@ void USTUMenuWidget::OnQuitGame()
 </details>
 
 <details>
+<summary>STUMenuHUD.h</summary>
+
+```c++
+// 타이틀에서 사용할 HUD 클래스
+class SHOOTTHEMUP_API ASTUMenuHUD : public AHUD
+{
+...
+protected:
+	// 위에서 만든 메뉴 클래스를 사용
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UUserWidget> MenuWidgetClass;
+};
+```
+
+</details>
+
+<details>
+<summary>STUMenuHUD.cpp</summary>
+
+```c++
+// 뷰포트에 위젯을 연결
+void ASTUMenuHUD::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (MenuWidgetClass)
+	{
+		USTUBaseWidget* MenuWidget = CreateWidget<USTUBaseWidget>(GetWorld(), MenuWidgetClass);
+		if (MenuWidget)
+		{
+			MenuWidget->AddToViewport();
+			MenuWidget->Show();
+		}
+	}
+}
+```
+
+</details>
+
+<details>
+<summary>STUMenuPlayerController.cpp</summary>
+
+```c++
+// 메뉴에서 사용할 플레이어 컨트롤러. FInputModeUIOnly와 마우스 커서 사용
+void ASTUMenuPlayerController::BeginPlay()
+{
+	Super::BeginPlay();
+
+	SetInputMode(FInputModeUIOnly());
+	bShowMouseCursor = true;
+}
+```
+
+</details>
+
+<details>
+<summary>STUMenuGameModeBase.cpp</summary>
+
+```c++
+// 메뉴에서 사용할 GameMode. 위에서 만든 플레이어 컨트롤러와 HUD 클래스를 사용
+ASTUMenuGameModeBase::ASTUMenuGameModeBase()
+{
+	PlayerControllerClass = ASTUMenuPlayerController::StaticClass();
+	HUDClass = ASTUMenuHUD::StaticClass();
+}
+```
+
+</details>
+
+<details>
 <summary>Result</summary>
 
 <img width="1508" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/e77d5c38-2d8d-4660-bc16-f66b8b7db419">
