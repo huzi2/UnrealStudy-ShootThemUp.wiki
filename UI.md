@@ -4,6 +4,8 @@
 
 - [타이틀과 맵 선택](#타이틀과-맵-선택)
 
+- [메인 HUD](#메인-HUD)
+
 - [일시정지](#일시정지)
 
 - [결과창](#결과창)
@@ -374,6 +376,161 @@ ASTUMenuGameModeBase::ASTUMenuGameModeBase()
 
 <img width="1508" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/e77d5c38-2d8d-4660-bc16-f66b8b7db419">
 <img width="1514" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/7a82f9df-74a8-43cb-ab35-da315043ec93">
+
+</details>
+
+---
+
+## 메인 HUD
+
+- 게임하면서 보일 HUD의 구성
+
+- 메인 HUD는 3가지의 위젯(게임 위젯, 일시정지 위젯, 게임 오버(결과창) 위젯)을 스위칭하는 구조로 만듦
+
+<details>
+<summary>STUCoreTypes.h</summary>
+
+```c++
+// 메인 HUD의 상태를 Enum으로 구분
+enum class ESTUMatchState : uint8
+{
+	WatingToStart = 0,
+	InProgress,
+	Pause,
+	GameOver
+};
+
+// 메인 HUD의 스위칭이 발생했을 때 사용할 델리게이트
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnMatchStateChangedSignature, ESTUMatchState);
+```
+
+</details>
+
+<details>
+<summary>STUGameHUD.h</summary>
+
+```c++
+class SHOOTTHEMUP_API ASTUGameHUD : public AHUD
+{
+...
+protected:
+	// 게임을 진행하면서 보일 게임 위젯 클래스
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UUserWidget> PlayerHUDWidgetClass;
+
+	// 게임을 일시정지했을 때 보일 일시정지 위젯 클래스
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UUserWidget> PauseWidgetClass;
+
+	// 게임이 끝났을 때 띄울 게임 오버 위젯 클래스
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UUserWidget> GameOverWidgetClass;
+
+private:
+	// Map에 저장해서 ESTUMatchState Enum에 따라 체인지
+	UPROPERTY()
+	TMap<ESTUMatchState, USTUBaseWidget*> GameWidgets;
+
+	// 현재 실행 중인 위젯에 대한 포인터
+	UPROPERTY()
+	USTUBaseWidget* CurrentWidget;
+};
+```
+
+</details>
+
+<details>
+<summary>STUGameHUD.cpp</summary>
+
+```c++
+// 설정한 위젯들을 GameWidgets Map에 저장해서 관리한다. 
+void ASTUGameHUD::BeginPlay()
+{
+	Super::BeginPlay();
+
+	GameWidgets.Add(ESTUMatchState::InProgress, CreateWidget<USTUBaseWidget>(GetWorld(), PlayerHUDWidgetClass));
+	GameWidgets.Add(ESTUMatchState::Pause, CreateWidget<USTUBaseWidget>(GetWorld(), PauseWidgetClass));
+	GameWidgets.Add(ESTUMatchState::GameOver, CreateWidget<USTUBaseWidget>(GetWorld(), GameOverWidgetClass));
+
+	for (auto GameWidgetPair : GameWidgets)
+	{
+		UUserWidget* GameWidget = GameWidgetPair.Value;
+		if (GameWidget)
+		{
+			GameWidget->AddToViewport();
+			GameWidget->SetVisibility(ESlateVisibility::Hidden);
+		}
+	}
+
+	if (GetWorld())
+	{
+		// 위젯이 스위칭됬을 때 OnMatchStateChanged() 함수가 호출되도록 한다.
+		ASTUGameModeBase* GameMode = Cast<ASTUGameModeBase>(GetWorld()->GetAuthGameMode());
+		if (GameMode)
+		{
+			GameMode->OnMatchStateChangedSignature.AddUObject(this, &ASTUGameHUD::OnMatchStateChanged);
+		}
+	}
+}
+
+// 위젯이 스위칭됬을 때 사용
+void ASTUGameHUD::OnMatchStateChanged(const ESTUMatchState State)
+{
+	// 현재 위젯은 가린다.
+	if (CurrentWidget)
+	{
+		CurrentWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
+
+	// 위젯을 스위칭
+	if (GameWidgets.Contains(State))
+	{
+		CurrentWidget = GameWidgets[State];
+	}
+
+	// 스위칭한 위젯을 표시한다.
+	if (CurrentWidget)
+	{
+		CurrentWidget->SetVisibility(ESlateVisibility::Visible);
+		CurrentWidget->Show();
+	}
+
+	UE_LOG(LogSTUGameHUD, Display, TEXT("Match state changed : %s"), *UEnum::GetValueAsString(State));
+}
+```
+
+</details>
+
+<details>
+<summary>STUGameModeBase.cpp</summary>
+
+```c++
+// GameMode를 통해서 위젯을 스위칭한다. 스위칭할 때 델리게이트를 Broadcast
+void ASTUGameModeBase::SetMatchState(const ESTUMatchState State)
+{
+	if (MatchState == State) return;
+
+	MatchState = State;
+	OnMatchStateChangedSignature.Broadcast(MatchState);
+}
+```
+
+</details>
+
+<details>
+<summary>Result</summary>
+
+<img width="1502" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/46f3eedf-700a-4da3-b852-da2dda38af9a">
+
+- 게임을 진행하면서 보일 게임 UI
+
+<img width="1504" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/a2a38797-b8cf-4669-89d8-78be2c3659fb">
+
+- 게임을 일시정지했을 때 보일 일시정지 UI
+
+<img width="1503" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/07cf0324-9a08-426b-bc3b-fb35c006f81e">
+
+- 게임이 끝났을 때 띄울 게임 오버 UI
 
 </details>
 
