@@ -493,10 +493,48 @@ void USTUPauseWidget::OnClearPause()
 
 </details>
 
+<details>
+<summary>STUPauseWidget.cpp</summary>
+
+```c++
+// 게임 일시정지는 GameMode의 SetPause() 함수로 수행
+bool ASTUGameModeBase::SetPause(APlayerController* PC, FCanUnpause CanUnpauseDelegate)
+{
+	const bool bPauseSet = Super::SetPause(PC, CanUnpauseDelegate);
+
+	if (bPauseSet)
+	{
+		// 모든 사격을 멈춘다.
+		StopAllFire();
+		SetMatchState(ESTUMatchState::Pause);
+	}
+	return bPauseSet;
+}
+```
+
+</details>
+
+<details>
+<summary>Result</summary>
+
+<img width="1085" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/f602ddef-f268-4bd5-ae79-7689801cf924">
+
+- 일시정지 배경은 BackgroundBur의 블러 강도를 조절해서 흐릿하게
+
+</details>
+
 ---
 
 ## 결과창
 
 - 게임이 끝나고 게임 결과를 표시하는 결과창 구현
+
+<details>
+<summary>STUPauseWidget.cpp</summary>
+
+```c++
+```
+
+</details>
 
 ---
