@@ -12,12 +12,137 @@
 
 ## AI 구현
 
-- 적과 아군 AI 캐릭터의 구현 설명
+- ShootThemUp에서 적과 아군 AI 캐릭터의 구현 설명
+
+1. 봇 캐릭터는 GameMode에서 지정한 캐릭터의 수 - 1(플레이어)만큼 생성한다.
+
+2. 생성할 때 적, 아군, 적 순으로 번갈아가면서 생성한다. 4일 경우 2:2 게임이 된다.
+
+3. 게임이 시작할 때 봇들은 AI 컨트롤러를 얻으면서 플레이어 스타트 위치에서 생성된다.
+
+4. 라운드가 재시작할 때는 RestartPlayer() 함수로 초기화한다.
+
+5. 봇들은 4가지의 상태를 가지며, 상태와 상관없이 서비스를 통해서 지속적으로 타겟을 대상으로 사격하거나, 더 나은 타겟(가깝거나 자신을 때린 타겟)을 AI 퍼셉션을 통해서 찾는다.(비헤이비어 트리 사용)
+
+    1. 체력이 60%보다 낮아지면 EQS 쿼리를 통해 가장 높은 점수(보이고, 가깝고, 도달할 수 있는)를 가지는 체력 아이템으로 이동한다.
+
+    2. 탄약이 부족한 상태면 EQS 쿼리를 통해 위와 같은 조건으로 높은 점수의 탄약 아이템으로 이동한다.
+
+    3. 타겟이 있는 상태면 서비스를 통해 3초마다 80% 확률로 무기를 교체하며, EQS 쿼리를 통해 타겟의 주변 위치로 랜덤하게 이동한다.
+
+    4. 타겟이 없는 상태면 EQS 쿼리를 통해 400거리 내의 랜덤 위치로 이동한다.
+
+6. 죽으면 AI 컨트롤러를 중단시킨다.
+
+7. 리스폰 컴포넌트를 통해서 GameMode에서 지정한 리스폰 타임만큼 지나면 RestartPlayer()로 다시 초기화시킨다.
 
 <details>
-<summary>CharacterTypes.h</summary>
+<summary>STUGameModeBase.cpp</summary>
 
 ```c++
+// 게임이 시작될 때 봇들을 스폰
+void ASTUGameModeBase::SpawnBots()
+{
+	if (!GetWorld()) return;
+
+	// GameData.PlayersNum - 1(플레이어)만큼 봇을 생성
+	const int32 Num = GameData.PlayersNum - 1;
+	for (int32 i = 0; i < Num; ++i)
+	{
+		FActorSpawnParameters SpawnInfo;
+		SpawnInfo.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		AAIController* STUAIController = GetWorld()->SpawnActor<AAIController>(AIControllerClass, SpawnInfo);
+		RestartPlayer(STUAIController);
+	}
+}
+
+// 라운드 재시작할 때 컨트롤러 초기화
+void ASTUGameModeBase::ResetOnePlayer(AController* Controller)
+{
+	if (Controller && Controller->GetPawn())
+	{
+		Controller->GetPawn()->Reset();
+	}
+
+	RestartPlayer(Controller);
+	SetPlayerColor(Controller);
+}
+
+// 봇이 죽으면 리스폰 수행
+void ASTUGameModeBase::Killed(AController* KillerController, AController* VictimController)
+{
+	ASTUPlayerState* KillerPlayerState = KillerController ? Cast<ASTUPlayerState>(KillerController->PlayerState) : nullptr;
+	ASTUPlayerState* VictimPlayerState = VictimController ? Cast<ASTUPlayerState>(VictimController->PlayerState) : nullptr;
+
+	if (KillerPlayerState)
+	{
+		KillerPlayerState->AddKill();
+	}
+
+	if (VictimPlayerState)
+	{
+		VictimPlayerState->AddDeath();
+	}
+
+	StartRespawn(VictimController);
+}
+
+void ASTUGameModeBase::RespawnRequest(AController* Controller)
+{
+	ResetOnePlayer(Controller);
+}
+```
+
+</details>
+
+<details>
+<summary>STUAICharacter.cpp</summary>
+
+```c++
+// 봇이 죽으면 AI 컨트롤러를 중단
+void ASTUAICharacter::OnDeath()
+{
+	Super::OnDeath();
+
+	AAIController* STUController = Cast<AAIController>(Controller);
+	if (STUController && STUController->BrainComponent)
+	{
+		STUController->BrainComponent->Cleanup();
+	}
+}
+```
+
+</details>
+
+<details>
+<summary>STURespawnComponent.cpp</summary>
+
+```c++
+// 봇이 죽으면 리스폰 컴포넌트를 통해서 리스폰 수행
+void USTURespawnComponent::Respawn(const int32 RespawnTime)
+{
+	if (!GetWorld()) return;
+
+	RespawnCountDown = RespawnTime;
+	GetWorld()->GetTimerManager().SetTimer(RespawnTimerHandle, this, &USTURespawnComponent::RespawnTimerUpdate, 1.f, true);
+}
+
+// 타이머가 끝나면 GameMode에게 리스폰 요청
+void USTURespawnComponent::RespawnTimerUpdate()
+{
+	if (--RespawnCountDown == 0)
+	{
+		if (!GetWorld()) return;
+
+		GetWorld()->GetTimerManager().ClearTimer(RespawnTimerHandle);
+
+		ASTUGameModeBase* GameMode = Cast<ASTUGameModeBase>(GetWorld()->GetAuthGameMode());
+		if (!GameMode) return;
+
+		GameMode->RespawnRequest(Cast<AController>(GetOwner()));
+	}
+}
 ```
 
 </details>
