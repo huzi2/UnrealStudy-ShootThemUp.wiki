@@ -651,7 +651,7 @@ void USTUPauseWidget::OnClearPause()
 </details>
 
 <details>
-<summary>STUGameModeBase.cpp</summary>
+<summary>STUPlayerController.cpp</summary>
 
 ```c++
 // 플레이어가 P 키를 누르면 일시정지 요청
@@ -814,6 +814,51 @@ void USTUGameOverWidget::UpdatePlayersStat()
 <img width="229" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/59ee8e2d-4926-4be5-8e23-60035d70b803">
 
 - 게임 결과창 UI
+
+</details>
+
+<details>
+<summary>STUGameModeBase.cpp</summary>
+
+```c++
+// 라운드 타이머에서 라운드를 넘어서 타이머가 끝나면 게임 오버
+void ASTUGameModeBase::GameTimerUpdate()
+{
+	if (--RoundCountDown == 0)
+	{
+		GetWorldTimerManager().ClearTimer(GamdRoundTimerHandle);
+
+		if (CurrentRound + 1 <= GameData.RoundsNum)
+		{
+			++CurrentRound;
+			ResetPlayers();
+			StartRound();
+		}
+		else
+		{
+			GameOver();
+		}
+	}
+}
+
+// 게임이 끝나면 모든 캐릭터를 정지시키고 게임 오버 위젯으로 스위칭
+void ASTUGameModeBase::GameOver()
+{
+	UE_LOG(LogSTUGameModeBase, Display, TEXT("---------- GAME OVER ----------"));
+	LogPlayerInfo();
+
+	for (APawn* Pawn : TActorRange<APawn>(GetWorld()))
+	{
+		if (Pawn)
+		{
+			Pawn->TurnOff();
+			Pawn->DisableInput(nullptr);
+		}
+	}
+
+	SetMatchState(ESTUMatchState::GameOver);
+}
+```
 
 </details>
 
