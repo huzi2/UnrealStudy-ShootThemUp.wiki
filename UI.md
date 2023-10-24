@@ -654,6 +654,21 @@ void USTUPauseWidget::OnClearPause()
 <summary>STUGameModeBase.cpp</summary>
 
 ```c++
+// 플레이어가 P 키를 누르면 일시정지 요청
+void ASTUPlayerController::OnPauseGame()
+{
+	if (!GetWorld() || !GetWorld()->GetAuthGameMode()) return;
+
+	GetWorld()->GetAuthGameMode()->SetPause(this);
+}
+```
+
+</details>
+
+<details>
+<summary>STUGameModeBase.cpp</summary>
+
+```c++
 // 게임 일시정지는 GameMode의 SetPause() 함수로 수행
 bool ASTUGameModeBase::SetPause(APlayerController* PC, FCanUnpause CanUnpauseDelegate)
 {
