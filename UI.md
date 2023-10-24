@@ -494,7 +494,7 @@ void USTUPauseWidget::OnClearPause()
 </details>
 
 <details>
-<summary>STUPauseWidget.cpp</summary>
+<summary>STUGameModeBase.cpp</summary>
 
 ```c++
 // 게임 일시정지는 GameMode의 SetPause() 함수로 수행
@@ -530,10 +530,125 @@ bool ASTUGameModeBase::SetPause(APlayerController* PC, FCanUnpause CanUnpauseDel
 - 게임이 끝나고 게임 결과를 표시하는 결과창 구현
 
 <details>
-<summary>STUPauseWidget.cpp</summary>
+<summary>STUPlayerStatRowWidget.h</summary>
 
 ```c++
+// 결과창에 표시할 플레이어 / 유저의 데이터
+class SHOOTTHEMUP_API USTUPlayerStatRowWidget : public UUserWidget
+{
+...
+protected:
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* PlayerNameTextBlock;
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* KillsTextBlock;
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* DeathsTextBlock;
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* TeamTextBlock;
+
+	UPROPERTY(meta = (BindWidget))
+	UImage* PlayerIndicatorImage;
+
+	UPROPERTY(meta = (BindWidget))
+	UImage* TeamImage;
+};
 ```
+
+</details>
+
+<details>
+<summary>Image</summary>
+
+<img width="543" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/7cb7e602-cb1c-428b-8db5-6df0694762b2">
+<img width="225" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/9c3dc168-12c8-4e66-9d6b-429b05156995">
+
+- 플레이어 / 봇 정보. 이름, 킬 수, 데스 수, 팀 정보를 표시
+
+</details>
+
+<details>
+<summary>STUGameOverWidget.h</summary>
+
+```c++
+// 게임 오버 위젯 클래스
+class SHOOTTHEMUP_API USTUGameOverWidget : public USTUBaseWidget
+{
+...
+protected:
+	UPROPERTY(meta = (BindWidget))
+	UVerticalBox* PlayerStatBox;
+
+	UPROPERTY(meta = (BindWidget))
+	UButton* ResetLevelButton;
+
+	// 플레이어와 봇들의 결과 정보
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UUserWidget> PlayerStatRowWidgetClass;
+};
+```
+
+</details>
+
+<details>
+<summary>STUGameOverWidget.cpp</summary>
+
+```c++
+// 리셋 레벨 버튼을 눌렀을 때 현재 레벨을 다시 연다.
+void USTUGameOverWidget::OnResetLevel()
+{
+	const FString CurrentLevelName = UGameplayStatics::GetCurrentLevelName(this);
+	UGameplayStatics::OpenLevel(this, FName(CurrentLevelName));
+}
+// PlayerState에서 데이터를 읽어서 결과 정보에 반영
+void USTUGameOverWidget::UpdatePlayersStat()
+{
+	if (!GetWorld() || !PlayerStatBox) return;
+
+	PlayerStatBox->ClearChildren();
+
+	for (auto It = GetWorld()->GetControllerIterator(); It; ++It)
+	{
+		AController* Controller = It->Get();
+		if (!Controller) continue;
+
+		ASTUPlayerState* PlayerState = Cast<ASTUPlayerState>(Controller->PlayerState);
+		if (!PlayerState) continue;
+
+		USTUPlayerStatRowWidget* PlayerStatRowWidget = CreateWidget<USTUPlayerStatRowWidget>(GetWorld(), PlayerStatRowWidgetClass);
+		if (!PlayerStatRowWidget) continue;
+
+		PlayerStatRowWidget->SetPlayerName(FText::FromString(PlayerState->GetPlayerName()));
+		PlayerStatRowWidget->SetKills(STUUtils::TextFromInt(PlayerState->GetKillsNum()));
+		PlayerStatRowWidget->SetDeaths(STUUtils::TextFromInt(PlayerState->GetDeathsNum()));
+		PlayerStatRowWidget->SetTeam(STUUtils::TextFromInt(PlayerState->GetTeamID()));
+		PlayerStatRowWidget->SetPlayerIndicatorVisibility(Controller->IsPlayerController());
+		PlayerStatRowWidget->SetTeamColor(PlayerState->GetTeamColor());
+
+		PlayerStatBox->AddChild(PlayerStatRowWidget);
+	}
+}
+```
+
+</details>
+
+<details>
+<summary>Image</summary>
+
+<img width="544" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/5a355713-c741-4f3e-9617-c5d11a373747">
+<img width="229" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/59ee8e2d-4926-4be5-8e23-60035d70b803">
+
+- 게임 결과창 UI
+
+</details>
+
+<details>
+<summary>Result</summary>
+
+<img width="938" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/bdef29cf-f5a4-414d-9581-24bb9fa601ef">
 
 </details>
 
