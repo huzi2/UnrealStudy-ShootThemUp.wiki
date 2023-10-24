@@ -383,6 +383,116 @@ ASTUMenuGameModeBase::ASTUMenuGameModeBase()
 
 - 게임 중에 게임을 멈추고 일시정지 메뉴를 여는 것 구현
 
+<details>
+<summary>STUGoToMenuWidget.h</summary>
+
+```c++
+// 메뉴로 갈 수 있는 버튼 위젯 클래
+class SHOOTTHEMUP_API USTUGoToMenuWidget : public UUserWidget
+{
+	GENERATED_BODY()
+	
+private:
+	virtual void NativeOnInitialized() final;
+
+private:
+	UFUNCTION()
+	void OnToToMenu();
+
+protected:
+	UPROPERTY(meta = (BindWidget))
+	UButton* GoToMenuButton;
+};
+```
+
+</details>
+
+<details>
+<summary>STUGoToMenuWidget.cpp</summary>
+
+```c++
+// 메뉴 버튼을 누르면 메뉴 레벨로 이동
+void USTUGoToMenuWidget::OnToToMenu()
+{
+	if (!GetWorld()) return;
+
+	USTUGameInstance* GameInstance = GetWorld()->GetGameInstance<USTUGameInstance>();
+	if (!GameInstance) return;
+
+	if (GameInstance->GetMenuLevelName().IsNone())
+	{
+		UE_LOG(LogSTUGoToMenuWidget, Error, TEXT("Menu level name is NONE"));
+		return;
+	}
+
+	// 메뉴 레벨 정보는 GameInstance에 있다.
+	UGameplayStatics::OpenLevel(this, GameInstance->GetMenuLevelName());
+}
+```
+
+</details>
+
+<details>
+<summary>Image</summary>
+
+<img width="177" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/85716f87-0115-4f27-82ee-456a16724a13">
+<img width="167" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/4b57a8ad-d38b-4d1a-9dc9-e07293c0a155">
+
+- 메뉴 버튼 UI
+
+- 일시 정지 외에도 게임 결과 창에서도 사용하기에 따로 만들었다.
+
+</details>
+
+<details>
+<summary>STUPauseWidget.h</summary>
+
+```c++
+// 일시정지 위젯 클래스
+class SHOOTTHEMUP_API USTUPauseWidget : public USTUBaseWidget
+{
+	GENERATED_BODY()
+	
+private:
+	virtual void NativeOnInitialized() final;
+
+private:
+	UFUNCTION()
+	void OnClearPause();
+
+protected:
+	UPROPERTY(meta = (BindWidget))
+	UButton* ClearPauseButton;
+};
+```
+
+</details>
+
+<details>
+<summary>STUPauseWidget.cpp</summary>
+
+```c++
+// 컨티뉴 눌렀을 때 일시정지 해제
+void USTUPauseWidget::OnClearPause()
+{
+	if (!GetWorld() || !GetWorld()->GetAuthGameMode()) return;
+
+	GetWorld()->GetAuthGameMode()->ClearPause();
+}
+```
+
+</details>
+
+<details>
+<summary>Image</summary>
+
+<img width="435" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/6b8ca54b-ada4-4fb4-b7ae-f4132aff7f0b">
+<img width="178" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/ea96f25f-c377-459a-9257-6b7183f54eba">
+
+- 일시 정지 메뉴 UI
+
+</details>
+
 ---
 
 ## 결과창
