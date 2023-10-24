@@ -147,6 +147,16 @@ void USTULevelItemWidget::SetSelected(const bool bIsSelected)
 </details>
 
 <details>
+<summary>Image</summary>
+
+<img width="167" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/c863fd91-ccc5-4d87-a7a1-9c6b23c15742">
+<img width="222" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/05e0c878-01dc-4d20-ac8f-92744c95b9bb">
+
+- 맵 버튼 UI
+
+</details>
+
+<details>
 <summary>STUMenuWidget.h</summary>
 
 ```c++
@@ -267,6 +277,33 @@ void USTUMenuWidget::OnQuitGame()
 	UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, true);
 }
 ```
+
+</details>
+
+<details>
+<summary>Image</summary>
+
+<img width="975" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/3f8c04b7-a700-47d0-97d9-b40c3ee80d73">
+<img width="175" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/9e1a73c3-46cd-43d1-b103-f6abf20d7453">
+
+- 타이틀 메뉴 UI
+
+<img width="1440" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/d8898590-a6d7-487c-aa17-27df22f073b4">
+
+- 게임 시작할 때는 페이드 인하면서 나오는 ShowAnimation
+
+<img width="1069" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/c285f73a-209f-40aa-bd77-b967478fa2bc">
+<img width="620" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/8dd3f8b9-bfc0-4f6c-b01d-debe694aa290">
+
+- 게임 시작을 누르면 배경은 페이드 아웃하고 LOADING 글자를 띄우는 HideAnimation. 애니메이션이 끝나면 맵 이동
+
+</details>
+
+<details>
+<summary>Result</summary>
+
+<img width="1508" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/e77d5c38-2d8d-4660-bc16-f66b8b7db419">
+<img width="1514" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/7a82f9df-74a8-43cb-ab35-da315043ec93">
 
 </details>
 
