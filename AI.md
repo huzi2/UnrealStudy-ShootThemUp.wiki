@@ -238,6 +238,34 @@ void USTUFindEnemyService::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* No
 
 </details>
 
+<details>
+<summary>STUHealthComponent.cpp</summary>
+
+```c++
+// 체력 컴포넌트에서 데미지를 입었을 때 데미지를 입힌 타겟을 UAISense_Damage에 전달한다.
+void USTUHealthComponent::ReportDamageEvent(const float Damage, AController* InstigatedBy)
+{
+	if (!GetWorld() || !InstigatedBy || !GetOwner() || !InstigatedBy->GetPawn()) return;
+
+	UAISense_Damage::ReportDamageEvent(GetWorld(), GetOwner(), InstigatedBy->GetPawn(), Damage, InstigatedBy->GetPawn()->GetActorLocation(), GetOwner()->GetActorLocation());
+}
+```
+
+</details>
+
+<details>
+<summary>Image</summary>
+
+<img width="463" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/6ebe63d5-f2bc-4853-bf96-9eebc6f44999">
+
+- AI 퍼셉션 설정. AISense_Sight(시각)과 AISense_Damage(데미지) 사용
+
+<img width="444" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/8428bacf-1e8f-43bb-a536-9dafb321a1ef">
+
+- 게임 내에서 시야의 범위를 디버깅할 수 있다.
+
+</details>
+
 ---
 
 ## 인바이런먼트 쿼리 시스템
