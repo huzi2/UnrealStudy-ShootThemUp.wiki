@@ -348,9 +348,11 @@ void UEnvQueryTest_PickupCouldBeTaken::RunTest(FEnvQueryInstance& QueryInstance)
 <details>
 <summary>Image</summary>
 
-<img width="509" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/e44ae35d-2efb-49e8-8d98-f8b9b8b81eac">
+<img width="346" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/56b30030-c627-4229-ab7c-ddad8254b23f">
 
-- 체력 아이템을 찾을 때 EQS 테스트
+- 체력 아이템을 찾을 때 EQS 쿼리 테스트 수행
+
+<img width="509" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/e44ae35d-2efb-49e8-8d98-f8b9b8b81eac">
 
 - 쿼리 테스트 1 : 시야에 보이는 아이템
 
@@ -363,6 +365,68 @@ void UEnvQueryTest_PickupCouldBeTaken::RunTest(FEnvQueryInstance& QueryInstance)
 <img width="1081" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/f43b81a0-a4c4-4597-95f3-c1a9c52e4ba7">
 
 - 쿼리 테스트를 통해서 필드에 아이템들에 점수가 매겨진다. 왼쪽 아이템은 시야에 없어서 점수가 없고, 나머지 아이템들은 거리에 따라 점수가 매겨지고 있다.
+
+</details>
+
+<details>
+<summary>STUEnemyEnvQueryContext.h</summary>
+
+```c++
+// EQS 컨텍스트도 커스텀으로 만들 수 있다.
+// 거리 체크의 기준을 블랙보드의 타겟 액터 기준으로 하는 EQS 컨텍스트
+class SHOOTTHEMUP_API USTUEnemyEnvQueryContext : public UEnvQueryContext
+{
+	GENERATED_BODY()
+
+private:
+	USTUEnemyEnvQueryContext();
+
+private:
+	virtual void ProvideContext(FEnvQueryInstance& QueryInstance, FEnvQueryContextData& ContextData) const final;
+
+protected:
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
+	FName EnemyActorKeyName;
+};
+```
+
+</details>
+
+<details>
+<summary>STUEnemyEnvQueryContext.cpp</summary>
+
+```c++
+void USTUEnemyEnvQueryContext::ProvideContext(FEnvQueryInstance& QueryInstance, FEnvQueryContextData& ContextData) const
+{
+	AActor* QueryOwner = Cast<AActor>(QueryInstance.Owner.Get());
+	if (!QueryOwner) return;
+
+	UBlackboardComponent* Blackboard = UAIBlueprintHelperLibrary::GetBlackboard(QueryOwner);
+	if (!Blackboard) return;
+
+	// 블랙보드에서 EnemyActorKeyName으로 타겟 액터를 가져오고 컨텍스트의 기준으로 삼는다.
+	AActor* ContextActor = Cast<AActor>(Blackboard->GetValueAsObject(EnemyActorKeyName));
+	UEnvQueryItemType_Actor::SetContextHelper(ContextData, ContextActor);
+}
+```
+
+</details>
+
+<details>
+<summary>Image</summary>
+
+<img width="337" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/261777bf-e49a-4586-86d1-9a9f378031fd">
+
+- 타겟이 있을 때 EQS 쿼리를 통해 타겟 주변의 위치를 고르고 이동한다.
+
+<img width="401" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/82cc82d3-d80e-48ce-bd03-42820504887c">
+<img width="362" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/8934fe86-a9f4-4f27-8c82-23c3b081b777">
+
+- USTUEnemyEnvQueryContext를 통해 타겟 액터 주변으로 400 ~ 800 안에 아이템이 생성되고 거리를 기준으로 점수를 매긴다.
+
+<img width="1071" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/0cd28aac-148a-4a8b-9955-e91aea25e985">
+
+- 타겟 주변으로 EQS 쿼리를 통해 점수가 매겨진다.
 
 </details>
 
