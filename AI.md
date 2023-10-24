@@ -147,6 +147,15 @@ void USTURespawnComponent::RespawnTimerUpdate()
 
 </details>
 
+<details>
+<summary>Image</summary>
+
+<img width="1379" alt="image" src="https://github.com/huzi2/UnrealStudy-ShootThemUp/assets/31639085/528794e1-f2d8-42a4-9e2d-5a30183efdf9">
+
+- 비헤이비어 트리. 4가지 상태로 분기된다.
+
+</details>
+
 ---
 
 ## AI 퍼셉션
