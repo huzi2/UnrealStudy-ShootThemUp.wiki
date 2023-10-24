@@ -155,6 +155,89 @@ void USTURespawnComponent::RespawnTimerUpdate()
 
 - AI 액터에게 시각으로 타겟을 포착하는 기능과 데미지를 입었을 때 데미지를 준 액터도 타겟으로 포착하는 기능 구현
 
+<details>
+<summary>STUAIController.h</summary>
+
+```c++
+// AI 컨트롤러에 AI 퍼셉션 컴포넌트 추가
+class SHOOTTHEMUP_API ASTUAIController : public AAIController
+{
+...
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Components")
+	USTUAIPerceptionComponent* STUAIPerceptionComponent;
+...
+};
+```
+
+</details>
+
+<details>
+<summary>STUAIPerceptionComponent.cpp</summary>
+
+```c++
+// 가장 가까운 적을 우선시하고, 보이는 적이 없을 때 데미지를 입힌 적이 있다면 해당 타겟을 대상으로 한다.
+AActor* USTUAIPerceptionComponent::GetClosetEnemy() const
+{
+    TArray<AActor*> PercieveActors;
+
+    // UAISense_Sight로 보이는 액터들을 대상으로 가져온다.
+    GetCurrentlyPerceivedActors(UAISense_Sight::StaticClass(), PercieveActors);
+    if (PercieveActors.Num() == 0)
+    {
+        // 만약 보이는 액터가 없는 상황에서 UAISense_Damage로 데미지를 입힌 타겟이 있다면, 대상으로 가져온다.
+        GetCurrentlyPerceivedActors(UAISense_Damage::StaticClass(), PercieveActors);
+        if (PercieveActors.Num() == 0) return nullptr;
+    }
+
+...
+
+    float BestDistance = MAX_FLT;
+    AActor* BestPawn = nullptr;
+
+    for (AActor* PercieveActor : PercieveActors)
+    {
+        USTUHealthComponent* HealthComponent = STUUtils::GetSTUPlayerComponent<USTUHealthComponent>(PercieveActor);
+
+        APawn* PercievePawn = Cast<APawn>(PercieveActor);
+        const bool bAreEnemies = PercievePawn && STUUtils::AreEnemies(Controller, PercievePawn->Controller);
+
+        // 죽지 않은 상태이면서, 적인 대상을 타겟으로 한다.
+        if (HealthComponent && !HealthComponent->IsDead() && bAreEnemies)
+        {
+            const float CurrentDistance = (PercieveActor->GetActorLocation() - Pawn->GetActorLocation()).Size();
+            // 가장 가까운 타겟이 우선 타겟
+            if (CurrentDistance < BestDistance)
+            {
+                BestDistance = CurrentDistance;
+                BestPawn = PercieveActor;
+            }
+        }
+    }
+
+    return BestPawn;
+}
+```
+
+</details>
+
+<details>
+<summary>STUFindEnemyService.cpp</summary>
+
+```c++
+// 위 AI 퍼셉션은 STUFindEnemyService 서비스를 통해서 작동하며, 얻어온 타겟은 블랙보드에 저장한다.
+void USTUFindEnemyService::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
+{
+...
+	USTUAIPerceptionComponent* PerceptionComponent = STUUtils::GetSTUPlayerComponent<USTUAIPerceptionComponent>(Controller);
+	if (!PerceptionComponent) return;
+
+	// AI 퍼셉션으로 얻어온 타겟을 블랙보드에 저장
+	Blackboard->SetValueAsObject(EnemyActorKey.SelectedKeyName, PerceptionComponent->GetClosetEnemy());
+}
+```
+
+</details>
+
 ---
 
 ## 인바이런먼트 쿼리 시스템
